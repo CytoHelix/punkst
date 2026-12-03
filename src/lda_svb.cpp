@@ -152,7 +152,7 @@ int32_t LatentDirichletAllocation::svb_fit_one_document(
         return 0;
     }
 
-    exp_Elog_theta = dirichlet_expectation_1d(gamma, 0); // K x 1
+    dirichlet_expectation_1d(gamma, exp_Elog_theta, 0);
     // Build a submatrix for the nonzero word indices in the document.
     MatrixXd exp_Elog_beta_local(n_topics_, n_ids);
     for (int j = 0; j < n_ids; j++) {
@@ -174,7 +174,7 @@ int32_t LatentDirichletAllocation::svb_fit_one_document(
         gamma.noalias() = exp_Elog_beta_local * ratio;
         gamma.array() *= exp_Elog_theta.array();
         // Dirichlet expectation update:
-        exp_Elog_theta = dirichlet_expectation_1d(gamma, alpha_);
+        dirichlet_expectation_1d(gamma, exp_Elog_theta, alpha_);
         // Check convergence via mean absolute change.
         diff = (last_gamma - gamma).cwiseAbs().sum() / n_topics_;
         iter++;
@@ -251,26 +251,29 @@ std::vector<double> LatentDirichletAllocation::approx_bound(
     const int n_docs     = static_cast<int>(docs.size());
     const int n_topics   = n_topics_;
     const int n_features = n_features_;
+    const VectorXd topic_totals = components_.rowwise().sum();
+    const VectorXd psi_topic_totals = topic_totals.unaryExpr([](double x) { return psi(x); });
 
     // 1) Expected log likelihood
     double score1 = tbb::parallel_reduce(
         tbb::blocked_range<int>(0, n_docs), 0.0,
         [&](const tbb::blocked_range<int>& range, double local_sum) {
+            std::vector<double> doc_terms(n_topics), temp(n_topics);
             for (int d = range.begin(); d != range.end(); ++d) {
                 const auto& doc = docs[d];
-                double sum_gamma = doc_topic_distr.row(d).sum();
+                const double psi_sum = psi(doc_topic_distr.row(d).sum());
+                for (int k = 0; k < n_topics; ++k) {
+                    doc_terms[k] = psi(doc_topic_distr(d,k)) - psi_sum;
+                }
                 // for each word in doc
                 for (size_t idx = 0; idx < doc.ids.size(); ++idx) {
                     int    word_id = doc.ids[idx];
                     double count   = doc.cnts[idx];
                     // log-sum-exp over topics
                     double max_val = -std::numeric_limits<double>::infinity();
-                    std::vector<double> temp(n_topics);
                     for (int k = 0; k < n_topics; ++k) {
-                        double doc_term   = psi(doc_topic_distr(d,k)) - psi(sum_gamma);
-                        double row_sum    = components_.row(k).sum();
-                        double topic_term = psi(components_(k,word_id)) - psi(row_sum);
-                        double comb       = doc_term + topic_term;
+                        double topic_term = psi(components_(k,word_id)) - psi_topic_totals[k];
+                        double comb       = doc_terms[k] + topic_term;
                         temp[k] = comb;
                         if (comb > max_val) max_val = comb;
                     }
@@ -322,8 +325,8 @@ std::vector<double> LatentDirichletAllocation::approx_bound(
         0.0,
         [&](const tbb::blocked_range<int>& range, double local_sum) {
             for (int k = range.begin(); k != range.end(); ++k) {
-                double row_sum    = components_.row(k).sum();
-                double psi_row    = psi(row_sum);
+                double row_sum    = topic_totals[k];
+                double psi_row    = psi_topic_totals[k];
                 double topic_score = 0.0;
 
                 for (int j = 0; j < n_features; ++j) {
@@ -390,7 +393,7 @@ LatentDirichletAllocation::svbdn_fit_one_document(
         fg_counts.resize(0);
         return {};
     }
-    exp_Elog_theta = dirichlet_expectation_1d(gamma, 0); // K x 1
+    dirichlet_expectation_1d(gamma, exp_Elog_theta, 0);
     // Build a submatrix for the nonzero word indices in the document.
     MatrixXd exp_Elog_beta_local(n_topics_, n_ids);
     ArrayXd exp_Elog_beta0_local(n_ids);
@@ -442,7 +445,7 @@ LatentDirichletAllocation::svbdn_fit_one_document(
         ratio.array() = fg_counts / norm_phi.array();
         gamma.noalias() = exp_Elog_beta_local * ratio;
         gamma.array() *= exp_Elog_theta.array();
-        exp_Elog_theta = dirichlet_expectation_1d(gamma, alpha_);
+        dirichlet_expectation_1d(gamma, exp_Elog_theta, alpha_);
         // Check convergence via mean absolute change.
         diff = (last_gamma - gamma).cwiseAbs().sum() / n_topics_;
         iter++;

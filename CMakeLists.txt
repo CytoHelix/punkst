@@ -40,8 +40,13 @@ endif()
 set(APP_EXE punkst)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if (SKBUILD)
+  set(punkst_bin_dir "${CMAKE_CURRENT_BINARY_DIR}/bin")
+else()
+  set(punkst_bin_dir "${CMAKE_CURRENT_SOURCE_DIR}/bin")
+endif()
 set(PUNKST_RUNTIME_OUTPUT_DIRECTORY
-  "${CMAKE_CURRENT_SOURCE_DIR}/bin"
+  "${punkst_bin_dir}"
   CACHE PATH "Directory for punkst executable output"
 )
 
@@ -637,4 +642,15 @@ elseif (ENABLE_REMOTE_IO)
 endif()
 
 
-install(TARGETS ${APP_EXE} RUNTIME DESTINATION bin)
+if (SKBUILD)
+  find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
+  find_package(pybind11 CONFIG REQUIRED)
+  pybind11_add_module(_lda MODULE NO_EXTRAS
+    python/lda.cpp src/lda.cpp src/lda_svb.cpp src/lda_scvb0.cpp src/utils.cpp)
+  target_include_directories(_lda PRIVATE src ext/nlohmann)
+  target_link_libraries(_lda PRIVATE Eigen3::Eigen TBB::tbb ZLIB::ZLIB Threads::Threads)
+  install(TARGETS _lda LIBRARY DESTINATION punkst RUNTIME DESTINATION punkst)
+  install(TARGETS ${APP_EXE} RUNTIME DESTINATION punkst/bin)
+else()
+  install(TARGETS ${APP_EXE} RUNTIME DESTINATION bin)
+endif()

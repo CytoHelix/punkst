@@ -331,13 +331,21 @@ void dirichlet_expectation_1d(std::vector<T>& alpha, std::vector<T>& out, T eps 
 
 // Vector version
 template<typename Derived>
+void dirichlet_expectation_1d(const Eigen::MatrixBase<Derived>& alpha,
+                              Derived& out, double eps) {
+    using Scalar = typename Derived::Scalar;
+    out = alpha.array() + eps;
+    const Scalar psi_total = psi(out.sum());
+    out = out.unaryExpr([](Scalar x) { return psi(x); });
+    out = (out.array() - psi_total).exp();
+}
+
+template<typename Derived>
 Derived dirichlet_expectation_1d(const Eigen::MatrixBase<Derived>& alpha,
                                  double eps = 1e-6) {
-    using Scalar = typename Derived::Scalar;
-    Derived tmp = alpha.array() + eps;
-    Scalar psi_total = psi(tmp.sum());
-    tmp = tmp.unaryExpr([](Scalar x) {return psi(x);});
-    return (tmp.array() - psi_total).exp();
+    Derived out;
+    dirichlet_expectation_1d(alpha, out, eps);
+    return out;
 }
 
 template<typename Derived>

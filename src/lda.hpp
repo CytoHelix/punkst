@@ -203,8 +203,9 @@ public:
 
     // Transform: compute document-topic distributions for a list of documents
     // Return gamma (Dirichlet parameters) matrix, D x K
-    RowMajorMatrixXd transform(const std::vector<Document>& docs, std::optional<uint64_t> tileStream = std::nullopt) {
-        return transform_common(docs, [](const auto& d) -> const Document& { return d; }, tileStream);
+    RowMajorMatrixXd transform(const std::vector<Document>& docs, std::optional<uint64_t> tileStream = std::nullopt,
+                               uint64_t firstDocument = 0) {
+        return transform_common(docs, [](const auto& d) -> const Document& { return d; }, tileStream, firstDocument);
     }
     RowMajorMatrixXd transform(DocumentView docs) {
         return transform_common(docs, [](const auto& d) -> const Document& { return d; });
@@ -238,14 +239,15 @@ private:
 
     template <typename Docs, typename DocAccessor>
     RowMajorMatrixXd transform_common(const Docs& docs, DocAccessor&& doc_of,
-                                     std::optional<uint64_t> tileStream = std::nullopt) {
+                                     std::optional<uint64_t> tileStream = std::nullopt,
+                                     uint64_t firstDocument = 0) {
         const int n_docs = static_cast<int>(docs.size());
         const int ncol = algo_ == InferenceType::SVB_DN ? n_topics_ + 1 : n_topics_;
         RowMajorMatrixXd gamma(n_docs, ncol);
 
         auto process_doc = [&](int d) {
             const uint64_t stream = deterministic_rng_
-                ? doc_stream(static_cast<uint64_t>(d),
+                ? doc_stream(firstDocument + static_cast<uint64_t>(d),
                     0x41f2c7d3ULL ^ static_cast<uint64_t>(update_count_),
                     tileStream ? *tileStream : thread_rng_stream())
                 : 0;

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.13"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "punkst"
+version = "0.1.7.dev0"
+description = "Pixel-level factor analysis for spatial transcriptomics"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.23", "scipy>=1.9"]
+
+[tool.scikit-build]
+cmake.version = ">=3.18"
+wheel.packages = ["python/punkst"]
+sdist.include = ["ext/eigen/Eigen/**", "ext/eigen/COPYING*", "ext/clipper2/CPP/Clipper2Lib/**", "ext/clipper2/LICENSE"]
+sdist.exclude = ["examples/data/*.tar.gz", "ext/eigen/**", "ext/clipper2/**", "**/.git"]
+
+[tool.scikit-build.cmake.define]
+ENABLE_PORTABLE_BUILD = "ON"
+ENABLE_LTO = "OFF"

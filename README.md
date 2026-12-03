@@ -8,6 +8,27 @@ You can use `punkst` to [prepare your data for visualization](https://yichen-si.
 
 Documentation: [https://Yichen-Si.github.io/punkst](https://Yichen-Si.github.io/punkst)
 
+## Python
+
+Installing from a source checkout builds the Python package and its bundled executable. Install the native build prerequisites listed below first.
+
+```bash
+git submodule update --init ext/eigen ext/clipper2
+python -m pip install .
+```
+
+The C++ LDA model accepts a units-by-genes count matrix, including a SciPy sparse matrix from AnnData.
+
+```python
+import punkst
+
+model = punkst.fit_lda(adata.X, n_topics=12, n_epochs=3, threads=4)
+adata.obsm["X_punkst"] = model.transform(adata.X)
+model.write_model("cells.model.tsv", adata.var_names)
+```
+
+Use `punkst.run("pixel-decode", ...)` to project the model onto transcripts. The [Python interface guide](docs/python.md) includes a runnable example with the bundled data and the four-stage file workflow.
+
 ## Installation
 See more details in [install page](https://yichen-si.github.io/punkst/install/).
 

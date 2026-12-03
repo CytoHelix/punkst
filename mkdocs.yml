@@ -42,6 +42,7 @@ nav:
   - Intro:
     - Intro: index.md
     - Install: install.md
+    - Python interface: python.md
   - Workflows:
     - Quickstart: workflows/index.md
     - Basics: workflows/basics.md
