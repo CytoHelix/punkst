@@ -1,5 +1,7 @@
 # punkst
 
+[English](README.md) | [简体中文](README_zh.md)
+
 `punkst` is an ongoing effort to implement scalable tools for analyzing high resolution spatial transcriptomics data.
 
 `punkst` includes a pipeline for efficient pixel level factor analysis ([FICTURE](https://doi.org/10.1038/s41592-024-02415-2)) with improved efficiency and flexibility. ([Previous python package](https://github.com/seqscope/ficture) is still available but is no longer maintained)
